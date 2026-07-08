@@ -3,19 +3,25 @@
     "preview": {
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://REPLACE-WITH-YOUR-DEPLOYED-BACKEND-URL",
+        "EXPO_PUBLIC_APP_ENV": "production"
       }
     },
-    "preview2": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
       "android": {
-        "gradleCommand": ":app:assembleRelease"
+        "buildType": "apk"
       }
     },
-    "preview3": {
-      "developmentClient": true
-    },
-    "preview4": {
-      "distribution": "internal"
-    },
-    "production": {}
+    "production": {
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://REPLACE-WITH-YOUR-DEPLOYED-BACKEND-URL",
+        "EXPO_PUBLIC_APP_ENV": "production"
+      }
+    }
   }
 }

@@ -79,6 +79,7 @@ const shiftSelect = {
   endTime: true,
   status: true,
   rejectionReason: true,
+  isManual: true,
   rulePassed: true,
   ruleViolations: true,
   notifiedAt: true,
@@ -885,6 +886,13 @@ const publishSchedule = async (weekPlanId: string, adminId: string) => {
         needsRenotify: false,
       },
     }),
+    // Generated shifts come from the employee's own submitted availability —
+    // they are a commitment, so they auto-accept at publish. Only shifts the
+    // admin force-assigned by hand (isManual) wait for the employee's consent.
+    prisma.shift.updateMany({
+      where: { weeklyPlanId: plan.id, isManual: false, status: "PENDING" },
+      data: { status: "ACCEPTED" },
+    }),
     prisma.shift.updateMany({
       where: { weeklyPlanId: plan.id },
       data: { notifiedAt: now },
@@ -896,7 +904,7 @@ const publishSchedule = async (weekPlanId: string, adminId: string) => {
         channel: "IN_APP" as const,
         status: "SENT" as const,
         title: "New weekly schedule published",
-        body: `Your shifts for the week ${weekLabel} have been published. Please review and respond.`,
+        body: `Your shifts for the week ${weekLabel} have been published. Shifts from your submitted availability are confirmed automatically; any admin-assigned extra shifts still need your response.`,
         sentAt: now,
         payload: { weekPlanId: plan.id },
       })),
@@ -976,6 +984,9 @@ const addShift = async (weekPlanId: string, data: CreateShiftInput) => {
       startTime: slot.startTime,
       endTime: slot.endTime,
       status: "PENDING",
+      // Force-assigned by the admin: requires the employee's consent, so it
+      // stays PENDING at publish (unlike generated shifts, which auto-accept).
+      isManual: true,
       rulePassed: violations.length === 0,
       ...(violations.length > 0 ? { ruleViolations: violations } : {}),
     },

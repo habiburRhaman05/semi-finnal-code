@@ -137,7 +137,7 @@ const usersData = [
 ];
 
   const users = await Promise.all(
-    usersData.map((u) =>
+    usersData.map((u, i) =>
       prisma.user.create({
         data: {
           firstName: u.firstName,
@@ -147,6 +147,8 @@ const usersData = [
           passwordHash,
           isActive: true,
           mustChangePassword: false,
+          // Realistic CHF hourly rates so plan cost is meaningful (24–38/h).
+          hourlyRate: 24 + (i % 8) * 2,
           categories: {
             create: [
               {

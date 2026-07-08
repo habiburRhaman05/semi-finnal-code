@@ -19,6 +19,9 @@ export interface Shift {
   wish?: boolean;
   viol?: string | null;
   status?: "pending" | "accepted" | "rejected";
+  // Admin force-assigned (needs the employee's consent; generated shifts
+  // auto-accept at publish).
+  isManual?: boolean;
 }
 
 export interface Violation {
@@ -52,6 +55,9 @@ export interface ScheduleState {
   weekPlanId: string | null;
   weekStart: string; // ISO date of the week's Monday
   hasDemand: boolean;
+  // Backend-computed totals (active shifts × employee hourly rates).
+  estimatedCost: number;
+  totalHours: number;
 }
 
 export interface WeeklyPlanBrief {
@@ -211,6 +217,7 @@ type ApiShift = {
   startTime: string;
   endTime: string;
   status: "PENDING" | "ACCEPTED" | "REJECTED" | "CANCELLED" | "SWAPPED_OUT";
+  isManual?: boolean;
   rulePassed: boolean;
   ruleViolations: string[] | null;
 };
@@ -239,6 +246,13 @@ type ApiScheduleDetail = {
     violations: any;
   }[];
   demands: ApiDemand[];
+  summary?: {
+    shiftCount: number;
+    totalHours: number;
+    estimatedCost: number;
+    unfilledCount: number;
+    violationCount: number;
+  };
 };
 
 type ApiWeek = { id: string; weekStartDate: string; status: string };
@@ -338,6 +352,7 @@ const buildState = (
       viol: s.rulePassed ? null : "week",
       status:
         s.status === "PENDING" ? "pending" : s.status === "ACCEPTED" ? "accepted" : "rejected",
+      isManual: s.isManual ?? false,
     });
   }
 
@@ -398,6 +413,8 @@ const buildState = (
     weekPlanId: detail.plan.id,
     weekStart: dateOnlyUTC(weekStart),
     hasDemand: demands.length > 0,
+    estimatedCost: detail.summary?.estimatedCost ?? 0,
+    totalHours: detail.summary?.totalHours ?? 0,
   };
 };
 

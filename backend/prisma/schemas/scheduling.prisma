@@ -48,6 +48,11 @@ model Shift {
   status          ShiftStatus @default(PENDING)
   rejectionReason String?
 
+  // True when the admin force-assigned this shift by hand. Manual shifts need
+  // the employee's consent (stay PENDING at publish); generated shifts come
+  // from the employee's own submitted availability and auto-accept on publish.
+  isManual Boolean @default(false)
+
   ruleViolations Json?
   rulePassed     Boolean @default(true)
 

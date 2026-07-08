@@ -102,8 +102,10 @@ export function ScheduleDetailPage() {
     }
   };
 
-  // Compute Cost
+  // Plan cost: the backend computes it from active shifts × each employee's
+  // hourly rate; fall back to a client-side estimate if absent.
   const totalCost = useMemo(() => {
+    if (state?.estimatedCost) return state.estimatedCost;
     if (!state?.grid) return 0;
     let cost = 0;
     STAFF.forEach(st => {
@@ -115,7 +117,7 @@ export function ScheduleDetailPage() {
       }
     });
     return cost;
-  }, [state?.grid]);
+  }, [state?.estimatedCost, state?.grid]);
 
   if (!id) return null;
 

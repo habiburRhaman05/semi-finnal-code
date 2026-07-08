@@ -3,36 +3,60 @@ import { AlertTriangle, Plus, CheckCircle2, Clock, X } from "lucide-react";
 import type { Shift, Staff, Violation } from "../hooks/use-schedule";
 import { FN_LABELS } from "../hooks/use-schedule";
 
+// ─── Per-employee chip colors ────────────────────────────────────
+// A fixed palette of Tailwind classes (static strings so the JIT compiler
+// keeps them). Each employee hashes to one entry, so their chips share a
+// stable, recognizable color across the whole grid.
+const CHIP_PALETTES = [
+  { bg: "bg-sky-50", text: "text-sky-800", border: "border-sky-200", hover: "hover:bg-sky-100", bar: "bg-sky-400" },
+  { bg: "bg-violet-50", text: "text-violet-800", border: "border-violet-200", hover: "hover:bg-violet-100", bar: "bg-violet-400" },
+  { bg: "bg-emerald-50", text: "text-emerald-800", border: "border-emerald-200", hover: "hover:bg-emerald-100", bar: "bg-emerald-400" },
+  { bg: "bg-amber-50", text: "text-amber-800", border: "border-amber-200", hover: "hover:bg-amber-100", bar: "bg-amber-400" },
+  { bg: "bg-rose-50", text: "text-rose-800", border: "border-rose-200", hover: "hover:bg-rose-100", bar: "bg-rose-400" },
+  { bg: "bg-cyan-50", text: "text-cyan-800", border: "border-cyan-200", hover: "hover:bg-cyan-100", bar: "bg-cyan-400" },
+  { bg: "bg-fuchsia-50", text: "text-fuchsia-800", border: "border-fuchsia-200", hover: "hover:bg-fuchsia-100", bar: "bg-fuchsia-400" },
+  { bg: "bg-lime-50", text: "text-lime-800", border: "border-lime-200", hover: "hover:bg-lime-100", bar: "bg-lime-400" },
+  { bg: "bg-orange-50", text: "text-orange-800", border: "border-orange-200", hover: "hover:bg-orange-100", bar: "bg-orange-400" },
+  { bg: "bg-indigo-50", text: "text-indigo-800", border: "border-indigo-200", hover: "hover:bg-indigo-100", bar: "bg-indigo-400" },
+];
+
+export const paletteFor = (staffId: string) => {
+  let h = 0;
+  for (let i = 0; i < staffId.length; i++) h = (h * 31 + staffId.charCodeAt(i)) >>> 0;
+  return CHIP_PALETTES[h % CHIP_PALETTES.length];
+};
+
 interface ShiftChipProps {
   shift: Shift;
+  staffId: string;
+  staffName: string;
   isViolOpen: boolean;
   onClick: () => void;
   onRemove: () => void;
 }
 
-export function ShiftChip({ shift, isViolOpen, onClick, onRemove }: ShiftChipProps) {
-  const isWish = shift.wish;
+export function ShiftChip({ shift, staffId, staffName, isViolOpen, onClick, onRemove }: ShiftChipProps) {
   const isPending = shift.status === "pending";
   const isAccepted = shift.status === "accepted";
-  
-  let baseClass = "group relative flex flex-col gap-0.5 rounded-lg p-2 text-xs font-semibold border cursor-pointer hover:shadow-sm transition-all";
-  
+  const pal = paletteFor(staffId);
+
+  let baseClass =
+    "group relative flex flex-col gap-0.5 rounded-lg p-2 pl-3 text-xs font-semibold border cursor-pointer hover:shadow-sm transition-all overflow-hidden";
+
   if (isViolOpen) {
     baseClass += " bg-red-50 text-red-700 border-red-200 hover:bg-red-100";
-  } else if (isWish) {
-    baseClass += " bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100";
-  } else if (isPending) {
-    baseClass += " bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 border-dashed";
-  } else if (isAccepted) {
-    baseClass += " bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100";
   } else {
-    baseClass += " bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100";
+    baseClass += ` ${pal.bg} ${pal.text} ${pal.border} ${pal.hover}`;
+    if (isPending) baseClass += " border-dashed";
   }
 
   return (
     <div className={baseClass} onClick={onClick}>
+      {/* Employee color bar for quick visual scanning */}
+      <span className={`absolute left-0 top-0 bottom-0 w-1 ${isViolOpen ? "bg-red-400" : pal.bar}`} />
+
       {/* Admin Quick Remove Button (Visible on Hover) */}
-      <button 
+      <button
         onClick={(e) => { e.stopPropagation(); onRemove(); }}
         className="absolute -top-2 -right-2 bg-white border shadow-sm rounded-full p-0.5 text-slate-400 hover:text-red-600 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-opacity z-10 hidden md:block"
         title="Remove Shift"
@@ -41,17 +65,21 @@ export function ShiftChip({ shift, isViolOpen, onClick, onRemove }: ShiftChipPro
       </button>
 
       <div className="flex items-start justify-between gap-1 pr-2">
-        <span>{shift.label}</span>
+        <span className="truncate">{staffName}</span>
         {isViolOpen && <AlertTriangle className="h-3 w-3 shrink-0 text-red-500" />}
       </div>
+      <span className="text-[10.5px] font-medium opacity-90">{shift.label}</span>
       <span className="font-mono text-[10.5px] opacity-80">{shift.tm}</span>
-      
+
       {isPending && (
-        <div className="absolute top-0 right-0 -mt-1.5 -mr-1.5 bg-blue-100 p-0.5 rounded-full border border-blue-200 shadow-sm" title="Pending Acceptance">
+        <div
+          className="absolute top-0 right-0 -mt-1.5 -mr-1.5 bg-blue-100 p-0.5 rounded-full border border-blue-200 shadow-sm"
+          title={shift.isManual ? "Admin-assigned — awaiting staff approval" : "Pending"}
+        >
           <Clock className="h-3 w-3 text-blue-600" />
         </div>
       )}
-      
+
       {isAccepted && (
         <div className="absolute top-0 right-0 -mt-1.5 -mr-1.5 bg-emerald-100 p-0.5 rounded-full border border-emerald-200 shadow-sm" title="Accepted">
           <CheckCircle2 className="h-3 w-3 text-emerald-600" />
@@ -93,7 +121,10 @@ export function ScheduleGrid({ days, staffList, grid, violations, onShiftClick, 
             <tr key={st.id} className="hover:bg-slate-50/50 transition-colors">
               <td className="px-4 py-3 bg-white sticky left-0 z-10 shadow-[1px_0_0_0_#e2e8f0]">
                 <div className="font-semibold text-slate-900 flex justify-between items-start">
-                  {st.name}
+                  <span className="flex items-center gap-1.5">
+                    <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${paletteFor(st.id).bar}`} />
+                    {st.name}
+                  </span>
                   <span className="text-[10px] text-slate-400 font-mono">${st.hrSalary}/h</span>
                 </div>
                 <div className="text-xs text-slate-500 mt-0.5">
@@ -141,6 +172,8 @@ export function ScheduleGrid({ days, staffList, grid, violations, onShiftClick, 
                           <ShiftChip
                             key={s.id}
                             shift={s}
+                            staffId={st.id}
+                            staffName={st.name}
                             isViolOpen={isViolOpen}
                             onClick={() => onShiftClick(st, di, s)}
                             onRemove={() => onRemoveShift(st.id, di, s.id)}

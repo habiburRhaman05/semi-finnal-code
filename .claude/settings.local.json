@@ -2,7 +2,11 @@
   "permissions": {
     "allow": [
       "Bash(npx tsc *)",
-      "Bash(node -e \"let s='';process.stdin.on\\('data',d=>s+=d\\).on\\('end',\\(\\)=>{const r=JSON.parse\\(s\\);console.log\\(JSON.stringify\\({success:r.success,msg:r.message,rulePassed:r.data?.rulePassed,violations:r.data?.ruleViolations,nextWeekReduced:r.data?.nextWeekDemandReduced,availRemoved:r.data?.availabilityDayRemoved}\\)\\)}\\)\")"
+      "Bash(node -e \"let s='';process.stdin.on\\('data',d=>s+=d\\).on\\('end',\\(\\)=>{const r=JSON.parse\\(s\\);console.log\\(JSON.stringify\\({success:r.success,msg:r.message,rulePassed:r.data?.rulePassed,violations:r.data?.ruleViolations,nextWeekReduced:r.data?.nextWeekDemandReduced,availRemoved:r.data?.availabilityDayRemoved}\\)\\)}\\)\")",
+      "Bash(npx expo *)",
+      "Bash(npx tsx *)",
+      "Bash(npx prisma *)",
+      "PowerShell($conns = Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue; if \\($conns\\) { $conns | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Stop-Process -Id $_ -Force -Confirm:$false; Write-Output \"stopped backend PID $_\" } } else { Write-Output \"port already free\" })"
     ]
   }
 }
